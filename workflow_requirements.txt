@@ -1,0 +1,6 @@
+pandas==2.2.0
+scikit-learn==1.4.0
+numpy==1.26.4
+mlflow==2.11.1
+huggingface-hub==0.21.4
+streamlit==1.32.0
