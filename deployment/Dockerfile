@@ -1,23 +1,30 @@
-# Use a minimal base image with Python 3.9 installed
-FROM python:3.9
+FROM python:3.9-slim
 
-# Set the working directory inside the container to /app
 WORKDIR /app
 
-# Copy all files from the current directory on the host to the container's /app directory
-COPY . .
+# Install dependencies first (better layer caching)
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
 
-# Install Python dependencies listed in requirements.txt
-RUN pip3 install -r requirements.txt
+# Copy app source
+COPY app.py .
+COPY .streamlit/ .streamlit/
 
-RUN useradd -m -u 1000 user
-USER user
-ENV HOME=/home/user \
-	PATH=/home/user/.local/bin:$PATH
+# Pre-download model at build time (public repo, no token needed)
+RUN python -c "\
+from huggingface_hub import hf_hub_download; \
+hf_hub_download( \
+    repo_id='nehruji/tourism-package-model', \
+    filename='best_model.pkl', \
+    repo_type='model', \
+    local_dir='/app' \
+)"
 
-WORKDIR $HOME/app
+EXPOSE 8501
 
-COPY --chown=user . $HOME/app
-
-# Define the command to run the Streamlit app on port "8501" and make it accessible externally
-CMD ["streamlit", "run", "app.py", "--server.port=8501", "--server.address=0.0.0.0", "--server.enableXsrfProtection=false"]
+CMD ["streamlit", "run", "app.py", \
+     "--server.port=8501", \
+     "--server.address=0.0.0.0", \
+     "--server.headless=true", \
+     "--server.enableCORS=false", \
+     "--server.enableXsrfProtection=false"]

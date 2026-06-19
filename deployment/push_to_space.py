@@ -1,12 +1,21 @@
 """Push deployment files to Hugging Face Spaces."""
 
 import os
-import sys
 
 from huggingface_hub import HfApi, create_repo
 
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
-from tourism_project.config import DEPLOYMENT_DIR, SPACE_REPO
+HF_USERNAME = os.environ.get("HF_USERNAME", "nehruji")
+SPACE_REPO = f"{HF_USERNAME}/tourism-package-prediction"
+DEPLOYMENT_DIR = os.path.dirname(os.path.abspath(__file__))
+
+# Only upload files needed by the Space (exclude this script)
+DEPLOY_FILES = [
+    "README.md",
+    "Dockerfile",
+    "app.py",
+    "requirements.txt",
+    ".streamlit/config.toml",
+]
 
 
 def push_to_space():
@@ -22,12 +31,19 @@ def push_to_space():
         exist_ok=True,
     )
 
-    api.upload_folder(
-        folder_path=DEPLOYMENT_DIR,
-        repo_id=SPACE_REPO,
-        repo_type="space",
-        commit_message="Deploy Streamlit tourism package prediction app",
-    )
+    for filename in DEPLOY_FILES:
+        local_path = os.path.join(DEPLOYMENT_DIR, filename)
+        if not os.path.exists(local_path):
+            print(f"Skipping missing file: {filename}")
+            continue
+        api.upload_file(
+            path_or_fileobj=local_path,
+            path_in_repo=filename,
+            repo_id=SPACE_REPO,
+            repo_type="space",
+            commit_message=f"Update {filename} for Space deployment fix",
+        )
+
     print(f"Deployment pushed to https://huggingface.co/spaces/{SPACE_REPO}")
 
 
